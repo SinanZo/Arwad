@@ -107,3 +107,10 @@ temp/
 *.sqlite3
 *.zip
 arwad-trading-static/
+
+# Local secrets; templates must contain placeholders only
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
