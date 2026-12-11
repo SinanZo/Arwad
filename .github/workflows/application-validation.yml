@@ -24,7 +24,6 @@ jobs:
           --health-timeout=5s
           --health-retries=30
     env:
-      DATABASE_URL: mysql://root:ci_only_password@127.0.0.1:3306/arwad_ci
       SENDGRID_API_KEY: ''
       BUILT_IN_FORGE_API_KEY: ''
     steps:
@@ -38,6 +37,35 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm run check
       - run: pnpm run build
+      - name: Establish trusted TLS for the isolated MySQL fixture
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec "$MYSQL_CONTAINER" cat /var/lib/mysql/ca.pem > "$RUNNER_TEMP/mysql-ca.pem"
+          node <<'NODE'
+          const fs = require('node:fs');
+          const ca = fs.readFileSync(process.env.RUNNER_TEMP + '/mysql-ca.pem','utf8');
+          if (!ca.includes('BEGIN CERTIFICATE')) throw Error('Missing fixture CA');
+          const uri = new URL('mysql://root:ci_only_password@127.0.0.1:3306/arwad_ci');
+          uri.searchParams.set('ssl', JSON.stringify({ca, rejectUnauthorized:true}));
+          console.log('::add-mask::' + uri.href);
+          fs.appendFileSync(process.env.GITHUB_ENV, 'DATABASE_URL=' + uri.href + '\n');
+          NODE
+      - name: Confirm trusted encrypted MySQL connection
+        run: |
+          node <<'NODE'
+          const mysql = require('mysql2/promise');
+          (async () => {
+            const connection = await mysql.createConnection(process.env.DATABASE_URL);
+            try {
+              const [rows] = await connection.query("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
+              if (!rows[0]?.Value) throw Error('MySQL TLS not active');
+              console.log('PASS: encrypted connection with fixture CA');
+            } finally { await connection.end(); }
+          })().catch(e => { console.error(e.message); process.exitCode=1; });
+          NODE
       - name: Apply committed migrations to isolated MySQL
         run: pnpm exec drizzle-kit migrate
       - name: Run complete test suite without parallel database writers
