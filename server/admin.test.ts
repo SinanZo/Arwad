@@ -40,8 +40,12 @@ describe("Admin API Operations", () => {
     const quotes = await getAllQuoteRequests();
     const contacts = await getAllContactSubmissions();
     
-    testQuoteId = quotes[quotes.length - 1].id;
-    testContactId = contacts[contacts.length - 1].id;
+    const createdQuote = quotes.find(q => q.email === quoteData.email);
+    const createdContact = contacts.find(c => c.email === contactData.email);
+    expect(createdQuote).toBeDefined();
+    expect(createdContact).toBeDefined();
+    testQuoteId = createdQuote!.id;
+    testContactId = createdContact!.id;
   });
 
   describe("Quote Management", () => {
