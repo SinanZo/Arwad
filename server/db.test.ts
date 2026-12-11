@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getDb } from "./db";
 
 describe("Database Connection", () => {
-  it("should successfully connect to MongoDB", async () => {
+  it("should successfully connect to the isolated MySQL database", async () => {
     const db = await getDb();
     
     // Verify database instance is created

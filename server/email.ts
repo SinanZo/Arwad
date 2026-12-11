@@ -17,6 +17,12 @@ if (SENDGRID_API_KEY) {
   console.warn('[Email] SendGrid API key not found. Email sending will be disabled.');
 }
 
+function escapeHtml(value: string | number): string {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character] ?? character);
+}
+
 interface QuoteEmailData {
   customerName: string;
   customerEmail: string;
@@ -70,24 +76,24 @@ export async function sendQuoteConfirmationEmail(data: QuoteEmailData): Promise<
     </div>
     
     <div class="content">
-      <p>Dear <strong>${data.customerName}</strong>,</p>
+      <p>Dear <strong>${escapeHtml(data.customerName)}</strong>,</p>
       
       <p>Thank you for your quote request. We have received your inquiry and our team is already reviewing your requirements.</p>
       
       <div class="info-box">
         <h2>Your Request Details</h2>
-        <p><strong>Company:</strong> ${data.company}</p>
-        <p><strong>Industry:</strong> ${data.industry}</p>
-        <p><strong>Phone:</strong> ${data.phone}</p>
-        <p><strong>Email:</strong> ${data.customerEmail}</p>
+        <p><strong>Company:</strong> ${escapeHtml(data.company)}</p>
+        <p><strong>Industry:</strong> ${escapeHtml(data.industry)}</p>
+        <p><strong>Phone:</strong> ${escapeHtml(data.phone)}</p>
+        <p><strong>Email:</strong> ${escapeHtml(data.customerEmail)}</p>
       </div>
       
       <h2>Requested Items (${data.items.length})</h2>
       ${data.items.map((item, index) => `
         <div class="item">
-          <strong>Item ${index + 1}:</strong> ${item.partNumber}<br>
-          <strong>Description:</strong> ${item.description}<br>
-          <strong>Quantity:</strong> ${item.quantity}
+          <strong>Item ${index + 1}:</strong> ${escapeHtml(item.partNumber)}<br>
+          <strong>Description:</strong> ${escapeHtml(item.description)}<br>
+          <strong>Quantity:</strong> ${escapeHtml(item.quantity)}
         </div>
       `).join('')}
       
@@ -182,20 +188,20 @@ export async function sendContactConfirmationEmail(data: ContactEmailData): Prom
     </div>
     
     <div class="content">
-      <p>Dear <strong>${data.name}</strong>,</p>
+      <p>Dear <strong>${escapeHtml(data.name)}</strong>,</p>
       
       <p>Thank you for contacting ARWAD Trading. We have received your message and our team will respond to your inquiry as soon as possible.</p>
       
       <div class="info-box">
         <h2>Your Message Details</h2>
-        <p><strong>Subject:</strong> ${data.subject}</p>
-        <p><strong>Phone:</strong> ${data.phone}</p>
-        <p><strong>Email:</strong> ${data.email}</p>
+        <p><strong>Subject:</strong> ${escapeHtml(data.subject)}</p>
+        <p><strong>Phone:</strong> ${escapeHtml(data.phone)}</p>
+        <p><strong>Email:</strong> ${escapeHtml(data.email)}</p>
       </div>
       
       <div class="message-box">
         <h2 style="margin-top: 0;">Your Message:</h2>
-        <p style="white-space: pre-wrap;">${data.message}</p>
+        <p style="white-space: pre-wrap;">${escapeHtml(data.message)}</p>
       </div>
       
       <div class="info-box" style="border-left-color: #dc2626; background: #fef2f2;">

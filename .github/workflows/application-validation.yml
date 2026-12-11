@@ -9,7 +9,24 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_only_password
+          MYSQL_DATABASE: arwad_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      DATABASE_URL: mysql://root:ci_only_password@127.0.0.1:3306/arwad_ci
+      SENDGRID_API_KEY: ''
+      BUILT_IN_FORGE_API_KEY: ''
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -21,4 +38,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm run check
       - run: pnpm run build
-      - run: pnpm test
+      - name: Apply committed migrations to isolated MySQL
+        run: pnpm exec drizzle-kit migrate
+      - name: Run complete test suite without parallel database writers
+        run: pnpm test --no-file-parallelism
